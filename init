@@ -1,0 +1,23 @@
+#!/bin/sh
+mount -t proc none /proc
+mount -t sysfs none /sys
+mount -t devtmpfs none /dev
+dmesg -n 1
+if [ -e /dev/fb0 ]; then
+clear
+IFS=, read W H < /sys/class/graphics/fb0/virtual_size
+echo "IMG_LEFT=$(( (W - 640) / 2 ))" > /splash.cfg
+echo "IMG_TOP=$(( (H - 480) / 2 ))" >> /splash.cfg
+fbsplash -s /etc/splash.ppm -i /splash.cfg
+fi
+sleep 3
+clear
+grep -q delta.live /proc/cmdline && exec setsid cttyhack /bin/sh
+mkdir -p /newroot
+sleep 2
+mount -t ext2 /dev/sda1 /newroot || exec setsid cttyhack /bin/sh
+mount -o move /proc /newroot/proc
+mount -o move /sys /newroot/sys
+mount -o move /dev /newroot/dev
+echo "Welcome to Delta OS"
+exec switch_root /newroot /sbin/init
